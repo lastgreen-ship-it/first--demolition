@@ -61,7 +61,7 @@
 </div>
 <footer style="max-width:760px;margin:24px auto 30px;padding:18px;color:#8a97ad;font-size:12px;line-height:1.8;text-align:center;border-top:1px solid #dce4ec">
   <div><b style="color:#5a6b82">주식회사 퍼스트바이브</b> · 대표 위계연 · 사업자등록번호 881-86-03166</div>
-  <div>경기도 안양시 만안구 덕천로152번길 25, 비동 1110비호 · 대표전화 <a href="tel:0269525390" style="color:#2f7fb5">02-6952-5390</a></div>
+  <div>경기도 안양시 만안구 덕천로152번길 25, 비동 1110비호 · 대표전화 <a href="tel:01050118367" style="color:#2f7fb5">010-5011-8367</a></div>
   <div>© 2026 퍼스트철거 (First Demolition) · <a href="/privacy.html" style="color:#2f7fb5">개인정보처리방침</a> · <a href="/terms.html" style="color:#2f7fb5">이용약관</a></div>
 </footer>
 <div class="toast" id="toast"></div>
@@ -82,7 +82,7 @@ function esc(v){return v==null?'':String(v).replace(/[&<>"']/g,c=>({'&':'&amp;',
 async function load(){
   if(!token){ q('#content').innerHTML='<div class="state"><div class="ic">🔗</div>유효하지 않은 접근입니다.<br>문자로 받은 링크로 다시 들어와 주세요.</div>'; return }
   const {data,error}=await sb.rpc('customer_bids',{p_token:token});
-  if(error){ console.warn('customer_bids error:',error); q('#content').innerHTML=`<div class="state"><div class="ic">⚠️</div>정보를 불러오지 못했습니다.<br><span style="font-size:12px">잠시 후 다시 시도하시거나 ☎ 02-6952-5390 으로 문의해주세요.</span></div>`; return }
+  if(error){ console.warn('customer_bids error:',error); q('#content').innerHTML=`<div class="state"><div class="ic">⚠️</div>정보를 불러오지 못했습니다.<br><span style="font-size:12px">잠시 후 다시 시도하시거나 ☎ 010-5011-8367 으로 문의해주세요.</span></div>`; return }
   if(!data){ q('#content').innerHTML='<div class="state"><div class="ic">🔗</div>링크가 만료되었거나 잘못되었습니다.</div>'; return }
   DATAOBJ=data; render();
 }
