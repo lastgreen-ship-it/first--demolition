@@ -172,6 +172,7 @@ tr.today td{background:#fffdf3}
 .fstep .ft{flex:1;background:#eef1f5;border-radius:6px;height:28px;overflow:hidden}
 .fstep .ff{height:100%;display:flex;align-items:center;padding-left:10px;color:#fff;font-weight:800;font-size:12.5px;border-radius:6px;min-width:38px;transition:width .5s}
 .fstep .fp{width:48px;font-weight:800;color:var(--ok);font-size:12px;flex:none;text-align:right}
+.dupb{margin-top:5px;border:1px solid #f0b7a4;background:#fff1ec;color:#b1461c;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:800;cursor:pointer}.dupb:hover{background:#ffe3d9}
 </style>
 </head>
 <body>
@@ -669,7 +670,10 @@ function initChips(){
 q('#advToggle').onclick=()=>{const a=q('#advFilters');const open=a.style.display!=='none';a.style.display=open?'none':'grid';q('#advToggle').textContent=(open?'＋':'－')+' 상세필터';};
 let lastFiltered=[];
 function activeFilterCount(){return ['region','assignee','price','comp','bidst','support','scope','tag','source'].filter(k=>filt[k]!=='전체').length}
+/* 같은 번호로 여러 번 신청한 건 찾기 (표시 전용, DB 변경 없음) */
+function samePhone(r){const t=telKR(r&&r.phone);return t.length<9?[]:DATA.filter(x=>telKR(x.phone)===t)}
 function render(){
+  const _dup={}; DATA.forEach(r=>{const t=telKR(r.phone);if(t.length>=9)_dup[t]=(_dup[t]||0)+1});
   const _seq={}; [...DATA].sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))).forEach((r,i)=>{_seq[r.id]=i+1;});
   let list=DATA.filter(match);
   list.sort((a,b)=>{const pa=a.pinned?1:0,pb=b.pinned?1:0;if(pa!==pb)return pb-pa;if(sortKey){const va=sortVal(a),vb=sortVal(b);if(va<vb)return sortDir;if(va>vb)return -sortDir;}return 0;});
@@ -688,7 +692,7 @@ function render(){
       <td class="lft">${esc(r.space)||'-'}<br><span style="color:var(--muted)">${esc(r.address)}</span><br>${srcBadge(r)}${tags?` ${tags}`:''}</td>
       <td>${esc(r.area)||'-'}<br><span style="color:var(--muted);font-size:11px">${esc(scopeText(r.scope))}</span></td>
       <td>${esc(r.name)||'-'}</td>
-      <td>${r.phone?`<a href="tel:${tel}" style="color:var(--navy);text-decoration:none">${ph}</a> <button class="cpy" data-copy="${tel}">복사</button>`:'-'}${r.sms_status==='발송'?' <span title="접수 완료 문자 발송됨" style="font-size:11px">📩</span>':r.sms_status==='실패'?' <span title="접수 문자 발송 실패" style="font-size:11px;color:#e25555">📩!</span>':''}</td>
+      <td>${r.phone?`<a href="tel:${tel}" style="color:var(--navy);text-decoration:none">${ph}</a> <button class="cpy" data-copy="${tel}">복사</button>`:'-'}${r.sms_status==='발송'?' <span title="접수 완료 문자 발송됨" style="font-size:11px">📩</span>':r.sms_status==='실패'?' <span title="접수 문자 발송 실패" style="font-size:11px;color:#e25555">📩!</span>':''}${_dup[tel]>1?`<br><button class="dupb" type="button" data-dup="${tel}" title="같은 번호로 ${_dup[tel]}번 신청 · 누르면 모아보기">중복 ${_dup[tel]}건</button>`:''}</td>
       <td class="price">${priceText(r)}</td>
       <td style="font-weight:800;color:${c>=80?'#10a878':c>=70?'#ef9f25':'#e25555'}">${c!=null?c+'%':'-'}</td>
       <td>${r.assignee?esc(r.assignee):'<span style="color:#b8c2d4">-</span>'}</td>
@@ -698,6 +702,7 @@ function render(){
     </tr>`}).join('') : `<tr><td colspan="15" class="empty">조건에 맞는 신청이 없습니다.</td></tr>`;
   q('#rows').querySelectorAll('.det').forEach(b=>b.onclick=()=>openDetail(b.dataset.id));
   q('#rows').querySelectorAll('.star').forEach(b=>b.onclick=async(ev)=>{ev.stopPropagation();const r=DATA.find(x=>String(x.id)===String(b.dataset.star));if(!r)return;const nv=!r.pinned;const {error}=await sb.from('estimates').update({pinned:nv}).eq('id',r.id);if(error){toast('실패: '+error.message);return}r.pinned=nv;render();});
+  q('#rows').querySelectorAll('.dupb').forEach(b=>b.onclick=(ev)=>{ev.stopPropagation();q('#btnReset').onclick();q('#qP').value=fmtPhone(b.dataset.dup);render();toast('같은 번호 신청만 표시 · [초기화]를 누르면 전체 목록')});
   q('#rows').querySelectorAll('.cpy').forEach(b=>b.onclick=(ev)=>{ev.stopPropagation();try{navigator.clipboard.writeText(b.dataset.copy)}catch(e){}toast('복사됨: '+b.dataset.copy)});
   q('#rows').querySelectorAll('.rowchk').forEach(cb=>cb.onclick=(ev)=>{ev.stopPropagation();const id=cb.dataset.chk;if(cb.checked)selected.add(id);else selected.delete(id);updateBulk();});
   qa('#view-list th.sortable').forEach(th=>{const a=th.querySelector('.arr');if(a)a.textContent=(sortKey===th.dataset.sort)?(sortDir<0?' ▼':' ▲'):'';});
@@ -754,7 +759,7 @@ function openDetail(id){
   q('#mPrice').textContent=priceText(r);
   q('#kvEst').innerHTML=kv({'견적 완성도':(r.completeness_score!=null?r.completeness_score+'%':'-'),'공사기간':esc(r.duration),'난이도':esc(r.difficulty),'사진 수':(r.photo_count!=null?r.photo_count+'장':'-'),'변동요인':esc(r.risks)});
   const campaign=[r.utm_campaign,r.utm_content].filter(Boolean).join(' / ');
-  q('#kvContact').innerHTML=kv({'이름':esc(r.name),'연락처':r.phone?`<a href="tel:${telKR(r.phone)}" style="color:var(--blue);text-decoration:none">${fmtPhone(r.phone)}</a>`:'-','개인정보 동의':r.agree?'Y':'N','마케팅 수신동의':r.consent_marketing?'Y':'N','유입경로':srcLabel(effSource(r))+(r.lead_type==='lead'?' (리드)':''),'캠페인':esc(campaign)||'-','UTM 매체':r.utm_source?`${esc(r.utm_source)}${r.utm_medium?' / '+esc(r.utm_medium):''}`:'-','유입 URL':esc(r.landing_url)||'-'});
+  q('#kvContact').innerHTML=kv({'이름':esc(r.name),'연락처':r.phone?`<a href="tel:${telKR(r.phone)}" style="color:var(--blue);text-decoration:none">${fmtPhone(r.phone)}</a>`:'-',...(samePhone(r).length>1?{'같은 번호 신청':samePhone(r).filter(x=>x.id!==r.id).map(x=>`${dtShort(x.created_at)} · ${srcLabel(effSource(x))} · ${esc(rcptDisp(x))}`).join('<br>')}:{}),'개인정보 동의':r.agree?'Y':'N','마케팅 수신동의':r.consent_marketing?'Y':'N','유입경로':srcLabel(effSource(r))+(r.lead_type==='lead'?' (리드)':''),'캠페인':esc(campaign)||'-','UTM 매체':r.utm_source?`${esc(r.utm_source)}${r.utm_medium?' / '+esc(r.utm_medium):''}`:'-','유입 URL':esc(r.landing_url)||'-'});
   q('#mStatus').value=r.status||'신규'; q('#mAssignee').value=r.assignee||''; q('#mDate').value=r.consult_date||''; q('#mMemo').value=r.memo||''; q('#mTags').value=(r.tags||[]).join(', ');
   q('#mActPrice').value=r.actual_price??''; q('#mActWaste').value=r.actual_waste||''; q('#mActDays').value=r.actual_days||''; q('#mActNote').value=r.actual_note||'';
   loadPhotos(r); renderSms(r);
